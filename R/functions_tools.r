@@ -20,22 +20,21 @@
 
 min_cut <- function(x, min.size = length(x)/10){
   
-  x.na <- x[is.na(x) == FALSE]
-  p.x <- cumsum(prop.table(table(x.na)))
-  t.x <- cumsum(table(x.na))
-  bm  <- cbind(table(x.na),t.x)
-  dif <- vector(length = nrow(bm))
-  for (i in 2:length(dif)) dif[i] <- bm[i,2] - bm[i-1,2]
-  dif[1] <- bm[1, 2]
-  bm <- cbind(bm, dif)
+  x.na <- x[!is.na(x)]
+  if (length(x.na) == 0L){
+    return(factor(rep(NA_character_, length(x)), ordered = TRUE))
+  }
   
-  group <- vector(length = nrow(bm))
-  g <- 1 
+  ux  <- sort(unique(x.na))
+  dif <- tabulate(match(x.na, ux), nbins = length(ux))
+  
+  group <- integer(length(ux))
+  g <- 1L
   collect <- 0
-  for (i in 1:nrow(bm)){
-    if (dif[i] >= min.size | collect >= min.size-1){
+  for (i in seq_along(ux)){
+    if (dif[i] >= min.size || collect >= min.size - 1){
       group[i] <- g
-      g <- g + 1
+      g <- g + 1L
       collect <- 0
     }else{
       group[i] <- g
@@ -43,20 +42,15 @@ min_cut <- function(x, min.size = length(x)/10){
     }
   }
   
-  x.group <- vector(length = length(x))
-  group.levels <- as.numeric(levels(as.factor(group)))
-  values <- as.numeric(rownames(bm))
-  levs   <- vector()
-  # Assigning group to the original x
-  for (i in 1:length(group.levels)){
-    g   <- group.levels[i]
-    val <- values[group == g]
-    g   <- paste(min(val), ":", max(val), sep = "")
-    x.group[x %in% val]  <- g
-    levs                 <- c(levs, paste(min(val), ":", max(val), sep = ""))
+  n_groups <- group[length(group)]
+  levs <- character(n_groups)
+  for (i in seq_len(n_groups)){
+    val <- ux[group == i]
+    levs[i] <- paste(val[1], ":", val[length(val)], sep = "")
   }
-  x.group[is.na(x)] <- NA
-  factor(x.group, labels = levs, ordered = TRUE)
+  
+  x.group <- group[match(x, ux)]
+  factor(x.group, levels = seq_len(n_groups), labels = levs, ordered = TRUE)
 }
 
 #' Cut ordinal variables
